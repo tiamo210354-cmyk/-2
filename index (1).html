@@ -1,0 +1,765 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>古埃及金字塔之謎</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&family=Noto+Serif+TC:wght@700;900&family=Space+Mono:wght@700&display=swap">
+<style>
+/* Layout: one centered column; HUD and progress track on top, one gate at a time below. Desert night: lapis surfaces, gold for action, turquoise for success. */
+:root{
+  --night:#0D1730; --lapis:#16254A; --lapis2:#1F3463; --line:#33477A;
+  --gold:#E3B455; --gold-d:#A98230; --turq:#55C7B9; --sand:#F0E4C6; --mute:#A9B3CE; --bad:#EE8274;
+  --f-d:"Noto Serif TC","Songti TC","PMingLiU",serif;
+  --f-b:"Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;
+  --f-n:"Space Mono",ui-monospace,Menlo,monospace;
+  color-scheme:dark;
+}
+html,body{background:var(--night)}
+body{
+  margin:0;color:var(--sand);font:16px/1.65 var(--f-b);
+  padding-block:16px 56px;
+  padding-left:max(16px,env(safe-area-inset-left,0px));
+  padding-right:max(16px,env(safe-area-inset-right,0px));
+  background:var(--night) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 600 120' preserveAspectRatio='xMidYMax slice'%3E%3Cpath d='M0 120 L120 40 L240 120Z' fill='%23132244'/%3E%3Cpath d='M180 120 L330 10 L480 120Z' fill='%23111E3C'/%3E%3Cpath d='M400 120 L500 55 L600 120Z' fill='%23132244'/%3E%3C/svg%3E") no-repeat bottom center / 100% 120px;
+  background-attachment:fixed;
+}
+*{box-sizing:border-box}
+.wrap{max-width:720px;margin:0 auto}
+h1,h2,h3{font-family:var(--f-d);margin:0;text-wrap:balance;line-height:1.3}
+h2{font-size:1.6rem;font-weight:900;color:var(--gold)}
+h3{font-size:1.1rem;font-weight:700}
+p{margin:.6em 0}
+b{color:var(--gold)}
+.eyebrow{font-size:.78rem;letter-spacing:.16em;color:var(--turq);margin:0;font-weight:700}
+.lede{color:var(--mute);margin:.4em 0 0}
+.ic{color:var(--gold);flex:none}
+
+/* HUD */
+.hud{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;justify-content:space-between;padding:10px 14px;background:var(--lapis);border:1px solid var(--line);border-radius:14px}
+.team{font-family:var(--f-d);font-weight:700;min-width:0;overflow-wrap:anywhere}
+.clock{font:700 1.3rem var(--f-n);color:var(--gold);font-variant-numeric:tabular-nums}
+.meters{display:flex;align-items:center;gap:12px;flex-wrap:wrap;font-size:.9rem;color:var(--mute)}
+.meters b{font:700 1.05rem var(--f-n);color:var(--sand)}
+.track{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin-top:12px}
+.steps{display:flex;gap:6px;flex-wrap:wrap}
+.step{font-size:.8rem;padding:3px 10px;border-radius:99px;border:1px solid var(--line);color:var(--mute)}
+.step.cur{border-color:var(--gold);color:var(--gold);font-weight:700}
+.step.done{background:var(--lapis2);color:var(--sand)}
+.frags{display:flex;gap:6px}
+.frag{width:34px;height:34px;border-radius:8px;border:1.5px dashed var(--line);display:grid;place-items:center;color:var(--line)}
+.frag.on{border:1.5px solid var(--gold);background:var(--lapis2)}
+.frag.on .ic{color:var(--gold)}
+
+/* Cards */
+.gate-head{margin-top:26px}
+.card{background:var(--lapis);border:1px solid var(--line);border-radius:14px;padding:18px;margin-top:16px}
+.card header{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:4px 12px}
+.tag{font-size:.78rem;color:var(--mute)}
+.card.solved{background:transparent;display:flex;gap:12px;align-items:flex-start;padding:12px 16px}
+.card.solved h3{font-size:1rem}
+.card.solved p{margin:.1em 0 0;color:var(--mute);font-size:.92rem}
+.check{width:26px;height:26px;border-radius:50%;background:var(--turq);color:#07251f;display:grid;place-items:center;font-weight:900;flex:none}
+.card.solved details{margin-top:8px}
+.card.solved summary{cursor:pointer;color:var(--gold);font-weight:700;font-size:.92rem;min-height:32px}
+.expl{margin:8px 0 0;padding-left:1.3em;color:var(--sand);font-size:.95rem;display:grid;gap:8px}
+.rules{margin:14px 0;padding:10px 14px;border:1px solid var(--line);border-radius:10px;background:var(--night)}.rules p{margin:.25em 0}
+.story{background:var(--night);border:1px solid var(--line);border-radius:10px;padding:12px 14px;color:var(--mute);font-size:.95rem}
+
+/* Controls */
+.btn{background:var(--gold);color:#241a05;border:0;border-radius:10px;padding:.65em 1.2em;font:700 1rem var(--f-b);cursor:pointer;min-height:44px}
+.btn:hover{filter:brightness(1.08)}
+.btn:focus-visible,.pc:focus-visible,.cell:focus-visible,.fc:focus-visible,.tile:focus-visible,.slotb:focus-visible,.choice:focus-visible,input:focus-visible{outline:3px solid var(--turq);outline-offset:2px}
+.btn.ghost{background:transparent;color:var(--gold);border:1.5px solid var(--gold-d)}
+.btn.mini{min-height:36px;padding:.3em .85em;font-size:.85rem}
+.btn:disabled{opacity:.45;cursor:not-allowed;filter:none}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:14px}
+.in{width:6.2em;background:var(--night);color:var(--sand);border:1.5px solid var(--line);border-radius:8px;padding:.45em .5em;font:700 1.25rem var(--f-n);text-align:center;min-height:46px}
+.in.wide{width:10em}
+.in:focus{border-color:var(--gold)}
+.in.bad{border-color:var(--bad)}
+.fb{min-height:1.5em;margin-top:10px;font-weight:700}
+.fb.ok{color:var(--turq)}.fb.bad{color:var(--bad)}
+.tools{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px;padding-top:12px;border-top:1px dashed var(--line)}
+.hints{margin:12px 0 0;padding:0;list-style:none;display:grid;gap:6px}
+.hints li{background:var(--night);border-left:3px solid var(--turq);padding:8px 12px;border-radius:0 8px 8px 0;font-size:.95rem}
+.revealed{margin-top:12px;padding:10px 12px;border:1px dashed var(--gold-d);border-radius:8px;color:var(--gold)}
+
+/* Intro */
+.hero{margin-top:28px;text-align:center}
+.hero h1{font-size:clamp(2rem,8vw,3rem);font-weight:900;color:var(--gold);letter-spacing:.06em}
+.hero .sub{color:var(--turq);letter-spacing:.2em;font-weight:700;font-size:.85rem;margin-top:8px}
+.field{display:grid;gap:6px;margin-top:14px}
+.field label{font-size:.9rem;color:var(--mute)}
+.field input[type=text]{background:var(--night);color:var(--sand);border:1.5px solid var(--line);border-radius:8px;padding:.6em .8em;font:500 1rem var(--f-b);min-height:46px;width:100%}
+.levels{display:grid;gap:8px}
+.lv{display:flex;gap:10px;align-items:center;padding:10px 12px;border:1.5px solid var(--line);border-radius:10px;cursor:pointer}
+.lv input{accent-color:var(--gold);width:18px;height:18px}
+.lv small{color:var(--mute);display:block}
+.lv:has(input:checked){border-color:var(--gold);background:var(--lapis2)}
+
+/* Egyptian numerals */
+.legend{display:flex;flex-wrap:wrap;gap:8px 18px;margin:10px 0}
+.legend span{display:flex;align-items:center;gap:6px;font-family:var(--f-n);font-weight:700}
+.stone{display:flex;flex-wrap:wrap;gap:6px 22px;justify-content:center;padding:16px;background:var(--night);border:1px solid var(--line);border-radius:10px;margin:12px 0}
+.stone .g{display:flex;gap:4px;align-items:center}
+
+/* Primes grid */
+.pgrid{display:grid;grid-template-columns:repeat(10,1fr);gap:4px;margin:12px 0}
+.pc{aspect-ratio:1;min-height:30px;padding:0;border:1px solid var(--line);background:var(--night);color:var(--sand);border-radius:6px;font:700 .78rem var(--f-n);cursor:pointer}
+.pc[data-s="1"]{background:var(--gold);color:#241a05;border-color:var(--gold)}
+.pc[data-s="2"]{opacity:.32;text-decoration:line-through}
+
+/* Cipher + cards */
+.cipher{font:700 1.5rem var(--f-n);color:var(--gold);text-align:center;padding:14px;background:var(--night);border:1px solid var(--line);border-radius:10px;letter-spacing:.1em;overflow-wrap:anywhere}
+.plist{font-size:.9rem;color:var(--mute);margin:8px 0}
+.cards{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:12px}
+.fc{aspect-ratio:3/4;border:1.5px solid var(--gold-d);background:var(--lapis2);color:var(--sand);border-radius:10px;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;font:700 .9rem var(--f-b);padding:4px}
+.fc.up{background:var(--night);cursor:default}
+.fc .d{font:700 1.8rem var(--f-n);color:var(--gold)}
+.fc.hit{border-color:var(--turq)}.fc.hit .d{color:var(--turq)}
+
+/* Sequences */
+.seq{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:center;font:700 1.3rem var(--f-n);margin:12px 0}
+.seq .in{width:3.4em;font-size:1.1rem}
+.iconrow{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin:12px 0;font:700 1.3rem var(--f-n);color:var(--mute);align-items:center}
+.iconrow .ic{color:var(--sand)}
+.choices{display:flex;flex-wrap:wrap;gap:10px;justify-content:center}
+.choice{display:flex;flex-direction:column;align-items:center;gap:2px;min-width:92px;padding:10px;border:1.5px solid var(--gold-d);background:var(--night);color:var(--sand);border-radius:10px;cursor:pointer;font:700 .9rem var(--f-b)}
+.blocks{display:flex;flex-direction:column;align-items:center;gap:3px;margin:12px 0;overflow-x:auto}
+.brow{display:flex;gap:3px}
+.brow i{width:15px;height:15px;background:var(--gold);border-radius:2px;display:block}
+.brow:nth-child(even) i{background:var(--gold-d)}
+
+/* 3x3 */
+.g3{display:grid;grid-template-columns:auto repeat(3,minmax(0,76px));gap:6px;justify-content:center;align-items:center;margin:12px 0}
+.g3 .lab{font-size:.78rem;color:var(--mute);text-align:center}
+.cell{aspect-ratio:1;width:100%;min-height:60px;border:1.5px solid var(--line);background:var(--night);color:var(--sand);border-radius:10px;display:grid;place-items:center;cursor:pointer;padding:0}
+.cell.fixed{border-color:var(--gold-d);background:var(--lapis2);cursor:default}
+.cell.dup{border-color:var(--bad);background:#3a1f2b}
+
+/* Lock */
+.lock{text-align:center}
+.slots{display:flex;gap:8px;justify-content:center;margin:12px 0}
+.slot{width:46px;height:58px;border:1.5px solid var(--gold-d);border-radius:8px;display:grid;place-items:center;font:700 1.7rem var(--f-n);background:var(--night);color:var(--line)}
+.slot.on{color:var(--gold)}
+.lock.open .slot{border-color:var(--turq);color:var(--turq)}
+
+/* Final pyramid */
+.rulecard{border:1.5px solid var(--gold-d);border-radius:10px;padding:10px 14px;color:var(--gold);font-weight:700;margin:10px 0}
+.tiles{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin:12px 0}
+.tile{display:flex;flex-direction:column;align-items:center;gap:2px;width:104px;padding:10px 6px;border:1.5px solid var(--gold-d);background:var(--lapis2);color:var(--sand);border-radius:10px;cursor:pointer;font:700 .8rem var(--f-b)}
+.tile .n{font:700 1.5rem var(--f-n);color:var(--gold)}
+.tile.sel{border-color:var(--turq);box-shadow:0 0 0 2px var(--turq)}
+.tile.used{opacity:.3;cursor:default}
+.pyr{display:flex;flex-direction:column;align-items:center;gap:8px;margin:14px 0}
+.pyr .lv-row{display:flex;gap:8px;justify-content:center}
+.pyr .in,.slotb{width:76px;height:56px;font-size:1.2rem}
+.slotb{border:1.5px dashed var(--gold-d);background:var(--night);color:var(--gold);border-radius:8px;font:700 1.3rem var(--f-n);cursor:pointer;padding:0}
+.slotb.full{border-style:solid;background:var(--lapis2)}
+
+/* Reward / end */
+.reward{text-align:center;border-color:var(--turq)}
+.rbig{display:inline-grid;place-items:center;width:84px;height:84px;border-radius:50%;background:var(--lapis2);border:2px solid var(--gold);margin:6px 0}
+.note{color:var(--mute);font-size:.92rem}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:10px;margin:14px 0}
+.stat{background:var(--night);border:1px solid var(--line);border-radius:10px;padding:10px;text-align:center}
+.stat b{display:block;font:700 1.4rem var(--f-n);color:var(--gold)}
+.stat span{font-size:.8rem;color:var(--mute)}
+textarea.rep{width:100%;min-height:90px;background:var(--night);color:var(--sand);border:1.5px solid var(--line);border-radius:8px;padding:10px;font:400 .9rem/1.5 var(--f-b)}
+ul.recap{padding-left:1.2em;color:var(--mute)}
+.tbl{border-collapse:collapse;margin:10px 0;font:700 .9rem var(--f-n)}
+.tbl th,.tbl td{border:1px solid var(--line);padding:6px 10px;text-align:center}
+.tbl th{color:var(--gold);font-family:var(--f-b);white-space:nowrap}
+.foot{margin-top:28px;text-align:center;font-size:.85rem;color:var(--mute)}
+#cele{position:fixed;inset:0;z-index:50;display:grid;place-items:center;background:rgba(13,23,48,.78);padding:max(16px,env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) max(16px,env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px));cursor:pointer}
+#cele[hidden]{display:none}
+.cele-card{text-align:center;background:var(--lapis);border:2px solid var(--gold);border-radius:20px;padding:26px 34px 22px;max-width:320px;animation:pop .45s cubic-bezier(.2,1.4,.4,1)}
+.cele-card .big{font:900 2.2rem var(--f-d);color:var(--gold);margin:6px 0 0;letter-spacing:.08em}
+.cele-card .pts{font:700 1.4rem var(--f-n);color:var(--turq);margin:4px 0 0}
+.cele-card .tap{font-size:.8rem;color:var(--mute);margin:12px 0 0}
+.stamp .ring{fill:none;stroke:var(--gold);stroke-width:5}
+.stamp .bg{fill:var(--lapis2)}
+.stamp .ck{fill:none;stroke:var(--turq);stroke-width:11;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:90;stroke-dashoffset:90;animation:draw .5s .25s forwards}
+@keyframes pop{from{transform:scale(.6);opacity:0}to{transform:scale(1);opacity:1}}
+@keyframes draw{to{stroke-dashoffset:0}}
+@media (prefers-reduced-motion:reduce){.cele-card{animation:none}.stamp .ck{animation:none;stroke-dashoffset:0}}
+.stage-card{text-align:center;width:min(340px,100%)}
+.stage-card svg{width:100%;height:auto;display:block;overflow:hidden;border-radius:16px;border:2px solid var(--gold);background:var(--night)}
+.stage-card .eb{font:700 .85rem var(--f-b);letter-spacing:.2em;color:var(--turq);margin:14px 0 0;animation:fadeup .5s 1.5s both}
+.stage-card .big{font:900 2rem var(--f-d);color:var(--gold);margin:4px 0 0;animation:fadeup .5s 1.6s both}
+.stage-card .sub{color:var(--sand);margin:4px 0 0;animation:fadeup .5s 1.8s both}
+.stage-card .tap{font-size:.8rem;color:var(--mute);margin:12px 0 0;animation:fadeup .5s 2s both}
+.sc-frame{fill:var(--lapis)}
+.sc-glow{fill:var(--gold-d);opacity:0;animation:glow 1.2s .5s forwards;transform-origin:150px 110px}
+.sc-door{fill:var(--lapis2);stroke:var(--gold-d);stroke-width:3}
+.sc-line{stroke:var(--gold-d);stroke-width:2;fill:none;opacity:.7}
+.sc-dl{animation:dl 1s .5s cubic-bezier(.6,0,.3,1) forwards}
+.sc-dr{animation:dr 1s .5s cubic-bezier(.6,0,.3,1) forwards}
+.sc-icon{color:var(--gold);opacity:0;transform:translateY(40px) scale(.5);transform-origin:150px 110px;animation:rise .8s 1s cubic-bezier(.2,1.3,.4,1) forwards}
+.sc-sp{fill:var(--sand);opacity:0;animation:tw 1.4s ease-in-out infinite}
+@keyframes dl{to{transform:translateX(-112px)}}
+@keyframes dr{to{transform:translateX(112px)}}
+@keyframes glow{0%{opacity:0;transform:scale(.2)}60%{opacity:.55}100%{opacity:.5;transform:scale(1)}}
+@keyframes rise{to{opacity:1;transform:translateY(0) scale(1)}}
+@keyframes fadeup{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@keyframes tw{0%,100%{opacity:0}50%{opacity:1}}
+@media (prefers-reduced-motion:reduce){.sc-dl{animation:none;transform:translateX(-112px)}.sc-dr{animation:none;transform:translateX(112px)}.sc-glow{animation:none;opacity:.5}.sc-icon{animation:none;opacity:1;transform:none}.sc-sp{animation:none;opacity:.8}.stage-card .eb,.stage-card .big,.stage-card .sub,.stage-card .tap{animation:none}}
+.lesson{border-color:var(--turq)}
+.fibrow{display:flex;flex-wrap:wrap;gap:6px;align-items:center;justify-content:center;margin:12px 0}
+.fchip{min-width:2.4em;padding:6px 8px;text-align:center;border:1.5px solid var(--gold-d);background:var(--lapis2);border-radius:8px;font:700 1.1rem var(--f-n);color:var(--gold)}
+.fsep{color:var(--mute);font-weight:700}
+.eqs{list-style:none;margin:8px 0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:6px}
+.eqs li{background:var(--night);border:1px solid var(--line);border-radius:8px;padding:6px 10px;font:700 1rem var(--f-n);text-align:center}
+.idea{background:var(--night);border-left:3px solid var(--turq);border-radius:0 8px 8px 0;padding:10px 12px;margin:10px 0;font-size:.95rem}
+#open{position:fixed;inset:0;z-index:60;background:linear-gradient(180deg,#060b1c 0%,var(--night) 45%,#1a2a55 100%);overflow:hidden;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;padding:max(14vh,64px) max(16px,env(safe-area-inset-left,0px)) 16px max(16px,env(safe-area-inset-right,0px));transition:opacity .6s}
+#open.out{opacity:0;pointer-events:none}
+#open .scene{position:absolute;inset:0;width:100%;height:100%}
+.op-star{fill:var(--sand);opacity:0;animation:opStar 2.6s ease-in-out infinite}
+.op-moon{fill:var(--gold);opacity:0;transform:translateY(90px);animation:opMoon 3.2s 1.2s cubic-bezier(.3,.7,.3,1) forwards;filter:drop-shadow(0 0 12px rgba(227,180,85,.65))}
+.op-pyr{transform:translateY(260px);animation:opRise 2.4s ease-out forwards}
+.op-p1{fill:var(--lapis2);animation-delay:.4s}.op-p2{fill:var(--lapis);animation-delay:.9s}.op-p3{fill:var(--lapis);animation-delay:1.3s}
+.op-dune{fill:#0f1b3a}
+.op-edge{stroke:var(--gold-d);stroke-width:2;fill:none;opacity:0;animation:opEdge 1.2s 2.6s forwards}
+.op-text{position:relative;text-align:center;max-width:520px}
+.op-glyphs{display:flex;gap:14px;justify-content:center;margin:0 0 18px}
+.op-glyphs .ic{color:var(--sand);opacity:0;animation:opUp .7s both}
+.op-eb{font:700 .85rem var(--f-b);letter-spacing:.28em;color:var(--turq);margin:0;opacity:0;animation:opUp .8s 3.6s both}
+.op-title{font:900 clamp(2.2rem,10vw,3.6rem)/1.25 var(--f-d);color:var(--gold);letter-spacing:.08em;margin:8px 0 0;text-shadow:0 2px 24px rgba(227,180,85,.35);opacity:0;animation:opUp 1s 4.1s both}
+.op-quote{color:var(--sand);margin:16px 0 0;font-size:1.02rem;opacity:0;animation:opUp 1s 5.2s both}
+.op-quote small{display:block;color:var(--mute);margin-top:4px;font-size:.85rem}
+.op-go{margin-top:26px;opacity:0;animation:opUp .8s 6.3s both}
+.op-skip{position:absolute;top:max(12px,env(safe-area-inset-top,0px));right:max(12px,env(safe-area-inset-right,0px));background:transparent;border:1px solid var(--line);color:var(--mute);border-radius:99px;padding:.35em .9em;font:500 .85rem var(--f-b);cursor:pointer;min-height:36px;z-index:2}
+.op-skip:focus-visible{outline:3px solid var(--turq);outline-offset:2px}
+@keyframes opStar{0%,100%{opacity:.12}50%{opacity:1}}
+@keyframes opRise{to{transform:translateY(0)}}
+@keyframes opMoon{to{opacity:1;transform:translateY(0)}}
+@keyframes opEdge{to{opacity:.8}}
+@keyframes opUp{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){#open{transition:none}.op-star{animation:none;opacity:.7}.op-moon{animation:none;opacity:1;transform:none}.op-pyr{animation:none;transform:none}.op-edge{animation:none;opacity:.8}.op-glyphs .ic,.op-eb,.op-title,.op-quote,.op-go{animation:none;opacity:1}}
+.pgrid.six{grid-template-columns:repeat(6,1fr)}
+.rope{display:flex;align-items:center;gap:10px;margin:8px 0}
+.rope .rl{flex:none;width:5.6em;font:700 .9rem var(--f-n);color:var(--mute)}
+.rope .bar{flex:1;min-width:0}
+.rope i{display:block;height:14px;border-radius:7px;background:var(--gold)}
+.rope.b i{background:var(--turq)}
+.pyr .lv-row{width:100%}
+.pyr .in,.pyr .slotb{width:clamp(44px,calc((100% - 32px)/5),64px);height:52px;font-size:1.05rem}
+.slotb.pre{display:grid;place-items:center;cursor:default;border-style:solid}
+.tile{width:92px}
+.shake{animation:sh .35s}
+@keyframes sh{20%{transform:translateX(-6px)}40%{transform:translateX(6px)}60%{transform:translateX(-4px)}80%{transform:translateX(4px)}}
+@media (prefers-reduced-motion:reduce){.shake{animation:none}}
+@media (max-width:420px){.cards{grid-template-columns:repeat(4,1fr)}.fc{font-size:.78rem}.slot{width:40px}}
+</style>
+</head>
+<body>
+
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="g-stroke" viewBox="0 0 32 32"><g fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M16 5V27"/></g></symbol>
+    <symbol id="g-arch" viewBox="0 0 32 32"><g fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M7 27V13Q7 5 16 5Q25 5 25 13V27"/></g></symbol>
+    <symbol id="g-coil" viewBox="0 0 32 32"><g fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M16 16a2 2 0 0 1 2 2a4 4 0 0 1-4 4a6 6 0 0 1-6-6a8 8 0 0 1 8-8a10 10 0 0 1 10 10"/></g></symbol>
+    <symbol id="g-lotus" viewBox="0 0 32 32"><g fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 15V30"/><path d="M16 15C12 11 12 6 16 2C20 6 20 11 16 15Z"/><path d="M16 15C10 14 6 10 6 5C11 6 14 9 16 15Z"/><path d="M16 15C22 14 26 10 26 5C21 6 18 9 16 15Z"/></g></symbol>
+    <symbol id="g-eye" viewBox="0 0 32 32"><g fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 16Q16 6 29 16Q16 26 3 16Z"/><circle cx="16" cy="16" r="3.6" fill="currentColor"/><path d="M5 10Q16 2 27 10"/><path d="M14 22Q12 27 7 28"/></g></symbol>
+    <symbol id="g-scarab" viewBox="0 0 32 32"><g fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="16" cy="18" rx="7" ry="9"/><path d="M11 10Q16 3 21 10"/><path d="M16 9V27"/><path d="M9 16L3 12M9 21L3 25M23 16L29 12M23 21L29 25"/></g></symbol>
+    <symbol id="g-ankh" viewBox="0 0 32 32"><g fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="16" cy="9" rx="5" ry="6.5"/><path d="M16 15.5V30M8 20H24"/></g></symbol>
+    <symbol id="g-sun" viewBox="0 0 32 32"><g fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="16" cy="16" r="6"/><path d="M16 3V7M16 25V29M3 16H7M25 16H29M7 7L10 10M22 22L25 25M25 7L22 10M10 22L7 25"/></g></symbol>
+    <symbol id="g-wave" viewBox="0 0 32 32"><g fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M3 10Q8 5 13 10T23 10T29 10"/><path d="M3 17Q8 12 13 17T23 17T29 17"/><path d="M3 24Q8 19 13 24T23 24T29 24"/></g></symbol>
+    <symbol id="g-star" viewBox="0 0 32 32"><g fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><path d="M16 3L19.5 12.5L29 13L21.5 19L24 28.5L16 23L8 28.5L10.5 19L3 13L12.5 12.5Z"/></g></symbol>
+    <symbol id="g-obelisk" viewBox="0 0 32 32"><g fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"><path d="M12 29L13.5 10L16 3L18.5 10L20 29Z"/><path d="M8 29H24"/></g></symbol>
+    <symbol id="g-scroll" viewBox="0 0 32 32"><g fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"><path d="M9 6H25V22A4 4 0 0 1 21 26H7A4 4 0 0 0 11 22V9A3 3 0 0 0 9 6Z"/><path d="M15 12H21M15 17H21"/></g></symbol>
+    <symbol id="g-key" viewBox="0 0 32 32"><g fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"><path d="M16 3L29 28H3Z"/><circle cx="16" cy="19" r="3.4"/><path d="M16 22.4V26"/></g></symbol>
+  </defs>
+</svg>
+
+<div class="wrap" id="app"></div>
+
+<script>
+(function(){
+'use strict';
+var KEY='pyramid-mystery-v4';
+var LEVELS={low:{name:'低年級',tickets:5,d:'數字較小，提供質數表與較多線索'},mid:{name:'中年級',tickets:3,d:'標準難度'},high:{name:'高年級',tickets:2,d:'數字較大，提示券與輔助較少'}};
+var PR='2、3、5、7、11、13、17、19、23、29、31、37、41、43、47、53、59、61、67、71、73、79、83、89、97、101';
+var FR={sun:{name:'太陽碎片',ic:'sun',num:17},river:{name:'尼羅河碎片',ic:'wave',num:34},star:{name:'星辰碎片',ic:'star'},obelisk:{name:'方尖碑碎片',ic:'obelisk'},scroll:{name:'莎草紙碎片',ic:'scroll'}};
+var NM={eye:'眼睛',scarab:'聖甲蟲',ankh:'安卡'};
+var STAGES=['warm','g1','g2','g3','g4','g5','final'];
+var STEPLBL={warm:'暖身',g1:'關卡一',g2:'關卡二',g3:'關卡三',g4:'關卡四',g5:'關卡五',final:'最終關'};
+
+function fresh(){return {v:1,team:'',level:'mid',stage:'intro',solved:{},bonus:{},hint:{},pharaoh:null,sub:{},grid:{},cells:null,placed:[null,null,null,null,null],sel:null,elapsed:0,running:false,opened:{},frags:{},confirmP:null,confirmR:false};}
+function load(){try{var r=localStorage.getItem(KEY);if(!r)return null;var o=JSON.parse(r);if(!o||o.v!==1)return null;o.running=false;o.confirmH=false;return o;}catch(e){return null;}}
+var S=load()||fresh();
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}}
+function $(s,r){return (r||document).querySelector(s);}
+function esc(t){return String(t).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
+function norm(t){return String(t||'').replace(/[０-９]/g,function(d){return String.fromCharCode(d.charCodeAt(0)-65248);}).replace(/[\s,，、]/g,'');}
+function ic(n,s){s=s||32;return '<svg class="ic" width="'+s+'" height="'+s+'" viewBox="0 0 32 32" aria-hidden="true"><use href="#g-'+n+'"/></svg>';}
+function inp(pid,k,cls,ph,mode){return '<input class="in '+(cls||'')+'" id="'+pid+'-'+k+'" inputmode="'+(mode||'numeric')+'" autocomplete="off" spellcheck="false" placeholder="'+(ph||'')+'" aria-label="答案">';}
+function fmt(ms){var s=Math.floor(ms/1000),h=Math.floor(s/3600),m=Math.floor(s%3600/60),x=s%60;var p=function(n){return (n<10?'0':'')+n;};return (h?h+':':'')+p(m)+':'+p(x);}
+function hintsUsed(){var t=0;for(var k in S.hint)t+=S.hint[k];return t;}
+function left(){return LEVELS[S.level].tickets-hintsUsed();}
+function LOW(){return S.level==='low';}
+function dyn(x){return typeof x==='function'?x():x;}
+function score(){var s=0,k;for(k in S.solved)if(S.solved[k]==='ok')s+=5;for(k in S.bonus)if(S.bonus[k])s+=2;s-=hintsUsed();if(S.pharaoh)s-=3;return s;}
+
+/* ---------- puzzles ---------- */
+var DG={eye:1,scarab:2,ankh:3};
+var FIB=[1,1,2,3,5,8,13,21,34,55,89,144,233,377];
+var WAYS=[1,2,3,5,8,13,21,34,55];
+var CARDS=[['聖甲蟲','scarab',8],['安卡','ankh',1],['眼睛','eye',2],['貓',null,3],['蓮花','lotus',4],['蛇',null,5],['太陽','sun',7],['金字塔','key',9]];
+var SYM=[['lotus','朵蓮花','蓮花',44],['coil','圈螺旋繩','螺旋繩',40],['arch','個拱形','拱形',38],['stroke','條直線','直線',34]];
+var CFG={
+ low:{w0:[1,3,0,5],
+  p11:{N:30,ans:4},
+  p12:{word:'SUN',nums:[67,73,43],card:6},
+  p13:{n:20,ans:2},
+  p21:{seq:[1,1,2,'a',5,8,'b',21],a:3,b:13},
+  p22:{m:7,ans:13},
+  p23:{k:5,ans:8},
+  p31:{pos:19,ans:'eye'},
+  p32:{n:5,ans:25},
+  p33:{sol:['scarab','ankh','eye','eye','scarab','ankh','ankh','eye','scarab'],clues:{0:'scarab',1:'ankh',3:'eye',5:'ankh',7:'eye'},
+   hints:['第 3 列中間是眼睛，所以第 3 列的另外兩格是聖甲蟲和安卡。','第 3 行（最右邊那一行）已經有安卡，所以右下角不能是安卡。','右下角只剩聖甲蟲一種選擇。']},
+  p41:{N:12,ans:6},p42:{a:8,b:12,ans:4},p43:{a:4,b:6,ans:12},
+  p51:{lim:50,ans:6},p52:{n:9,ans:2},p53:{x:3,y:5,ans:15},
+  pf:{sun:11,river:21,star:25,obelisk:12,scroll:32}},
+ mid:{w0:[1,4,0,7],
+  p11:{N:50,ans:6},
+  p12:{word:'SCARAB',nums:[67,5,2,61,2,3],card:0},
+  p13:{n:30,ans:3},
+  p21:{seq:[1,1,2,3,5,'a',13,21,'b',55],a:8,b:34},
+  p22:{m:8,ans:21},
+  p23:{k:6,ans:13},
+  p31:{pos:50,ans:'scarab'},
+  p32:{n:8,ans:64},
+  p33:{sol:['eye','scarab','ankh','ankh','eye','scarab','scarab','ankh','eye'],clues:{0:'eye',5:'scarab',7:'ankh'},
+   hints:['先看第 3 列：已有安卡，另外兩個是眼睛與聖甲蟲。','第 1 行已經有眼睛，所以第 3 列第 1 行不能是眼睛。','第 3 列第 1 行確定後，右下角就只剩一種選擇。']},
+  p41:{N:24,ans:8},p42:{a:18,b:30,ans:6},p43:{a:6,b:8,ans:24},
+  p51:{lim:100,ans:7},p52:{n:13,ans:3},p53:{x:7,y:6,ans:42},
+  pf:{sun:17,river:34,star:49,obelisk:18,scroll:32}},
+ high:{w0:[2,0,5,8],
+  p11:{N:100,ans:8},
+  p12:{word:'PYRAMID',nums:[53,97,61,2,41,23,7],card:7},
+  p13:{n:50,ans:4},
+  p21:{seq:[1,1,2,3,5,8,'a',21,34,'b',89,144],a:13,b:55},
+  p22:{m:10,ans:55},
+  p23:{k:8,ans:34},
+  p31:{pos:99,ans:'ankh'},
+  p32:{n:9,ans:81},
+  p33:{sol:['ankh','eye','scarab','scarab','ankh','eye','eye','scarab','ankh'],clues:{0:'ankh',5:'eye'},
+   hints:['先看第 1 列：左上角是安卡，而第 3 行已經有眼睛（第 2 列最右邊），所以第 1 列最右邊不能是眼睛。','這樣第 1 列就能填滿：安卡、眼睛、聖甲蟲。','接著一列一列往下推，右下角就只剩一種選擇。']},
+  p41:{N:36,ans:9},p42:{a:45,b:63,ans:9},p43:{a:9,b:12,ans:36},
+  p51:{lim:200,ans:8},p52:{n:27,ans:4},p53:{x:11,y:9,ans:99},
+  pf:{sun:29,river:55,star:81,obelisk:30,scroll:128}}
+};
+function cfg(){return CFG[S.level]||CFG.mid;}
+function frn(k){return cfg().pf[k];}
+function pyrRows(){var f=cfg().pf,rows=[[f.sun,f.river,f.star,f.obelisk,f.scroll]],i,j,p,n;for(i=1;i<5;i++){p=rows[i-1];n=[];for(j=0;j+1<p.length;j++)n.push(p[j]+p[j+1]);rows.push(n);}return rows;}
+function topOf(){return pyrRows()[4][0];}
+function factorsOf(n){var r=[],i;for(i=1;i<=n;i++){if(n%i===0)r.push(i);}return r;}
+function bitsOf(n){var r=[],q=1;while(q*2<=n)q*=2;while(q>=1){if(n>=q){r.push(q);n-=q;}q=q/2;}return r;}
+function primesTo(N){var a=[],i,j,ok;for(i=2;i<=N;i++){ok=true;for(j=2;j*j<=i;j++){if(i%j===0){ok=false;break;}}if(ok)a.push(i);}return a;}
+function twins(N){var p=primesTo(N),t=[],i;for(i=0;i+1<p.length;i++){if(p[i+1]-p[i]===2)t.push([p[i],p[i+1]]);}return t;}
+function pairsSum(n){var p=primesTo(n),r=[];p.forEach(function(a){var b=n-a;if(a<=b&&p.indexOf(b)>-1)r.push([a,b]);});return r;}
+function letter(i){return String.fromCharCode(64+i);}
+
+function lesson(){
+ var ch=[1,1,2,3,5,8,13].map(function(n){return '<span class="fchip">'+n+'</span>';}).join('<span class="fsep">、</span>');
+ return '<section class="card lesson"><h3>先認識斐波那契數</h3><p>有一串數字，從兩個 1 開始，<b>每一個數都等於前面兩個數相加</b>。</p><div class="fibrow">'+ch+'<span class="fsep">……</span></div><ul class="eqs"><li>1 + 1 = <b>2</b></li><li>1 + 2 = <b>3</b></li><li>2 + 3 = <b>5</b></li><li>3 + 5 = <b>8</b></li><li>5 + 8 = <b>13</b></li></ul><p class="note">這串數字叫斐波那契數列。下面三道謎題都在用這個規則，卡住時先回來看這裡。</p></section>';
+}
+function lesson4(){
+ return '<section class="card lesson"><h3>先認識因數與倍數</h3><p><b>因數：</b>能把一個數剛好整除的數。例如 10 ÷ 5 = 2 剛好整除，所以 5 是 10 的因數。10 的因數有 1、2、5、10。</p><p><b>倍數：</b>一個數乘以 1、2、3… 得到的數。3 的倍數有 3、6、9、12……</p><p><b>公因數與公倍數：</b>兩個數共同的因數叫公因數，其中最大的叫<b>最大公因數</b>；共同的倍數叫公倍數，其中最小的叫<b>最小公倍數</b>。</p><ul class="eqs"><li>6 的因數：1、2、3、6</li><li>9 的因數：1、3、9</li><li>公因數：1、3，最大是 <b>3</b></li><li>6 的倍數：6、12、18、24</li><li>9 的倍數：9、18、27</li><li>公倍數：18，最小是 <b>18</b></li></ul><p class="note">下面三道謎題分別用到因數、最大公因數和最小公倍數，卡住時先回來看這裡。</p></section>';
+}
+function lesson5(){
+ return '<section class="card lesson"><h3>先認識古埃及的加倍法</h3><p>古埃及人不背乘法表，只靠<b>加倍</b>和<b>加法</b>就能做乘法。</p><p><b>2 的次方：</b>從 1 開始，每次都乘以 2：1、2、4、8、16、32、64……</p><p><b>任何整數都能拆成「不重複的 2 的次方」相加。</b>例如 11 = 8 + 2 + 1。</p><div class="idea"><b>例子：3 × 11</b><br>① 把 11 拆成 8 + 2 + 1。<br>② 把 3 一直加倍：3、6、12、24（分別是 3 的 1 倍、2 倍、4 倍、8 倍）。<br>③ 取出對應 1、2、8 倍的數相加：3 + 6 + 24 = <b>33</b>。</div><p class="note">下面三道謎題依序練習加倍、拆數和加倍法乘法，卡住時先回來看這裡。</p></section>';
+}
+function idea22(){
+ var h='<div class="idea"><b>想法：</b>把兔子分成「大兔子」和「小兔子」。大兔子每個月會生 1 對小兔子，小兔子過 1 個月就長成大兔子。';
+ if(S.level==='mid')h+='<div style="overflow-x:auto"><table class="tbl"><tr><th>月份</th><td>1</td><td>2</td><td>3</td><td>4</td></tr><tr><th>大兔子</th><td>0</td><td>1</td><td>1</td><td>2</td></tr><tr><th>小兔子</th><td>1</td><td>0</td><td>1</td><td>1</td></tr><tr><th>總共幾對</th><td>1</td><td>1</td><td>2</td><td>3</td></tr></table></div>';
+ return h+'</div>';
+}
+function idea23(){
+ return '<div class="idea"><b>想法：</b>先從少的台階算起。1 級只有 1 種走法。2 級有 2 種：1+1，或一次跨 2。3 級有 3 種：1+1+1、1+2、2+1。走到某一級前的最後一步，不是從前 1 級來，就是從前 2 級來。想想看，4 級可以怎麼從前面的結果算出來？</div>';
+}
+function p11info(){var N=cfg().p11.N,pr=primesTo(N),big=0,i;pr.forEach(function(q){if(q*q<=N)big=q;});return {N:N,pr:pr,tw:twins(N),big:big,nx:pr[pr.indexOf(big)+1]};}
+function exp11(){
+ var d=p11info(),df=[],i,hp=d.pr.filter(function(q){return q<=d.big;});
+ for(i=0;i+1<d.pr.length;i++){var a=d.pr[i],b=d.pr[i+1];df.push(a+'→'+b+' 差 '+(b-a)+(b-a===2?' ✓':''));}
+ return '<ol class="expl"><li><b>什麼是質數？</b>大於 1，而且只能被 1 和自己整除的數。所以 1 不是質數，2、3、5、7 是。</li><li><b>用刪去法找質數：</b>依序對 '+hp.join('、')+' 做同一件事：留下它，劃掉它的其他倍數（例如 2 的倍數 4、6、8…，3 的倍數 9、15、21…）。做到 '+d.big+' 就夠，因為下一個質數 '+d.nx+' 的 '+d.nx+'×'+d.nx+' = '+(d.nx*d.nx)+' 已經超過 '+d.N+'。剩下 '+d.pr.length+' 個質數：'+d.pr.join('、')+'。</li><li><b>找相差 2 的質數對：</b>由小到大看相鄰兩個質數差多少：'+df.join('，')+'。</li><li><b>數出來：</b>共 '+d.tw.length+' 對：'+d.tw.map(function(t){return '（'+t[0]+','+t[1]+'）';}).join('')+'。5 同時出現在兩對裡，兩對都要算。答案 '+d.tw.length+'，就是密碼的第一位數字。</li></ol>';
+}
+function seqInfo(){var c=cfg().p21,s=c.seq,ia=s.indexOf('a'),ib=s.indexOf('b');return {s:s,a:c.a,b:c.b,pa:[s[ia-2],s[ia-1]],pb:[s[ib-2],s[ib-1]],nx:s[ib+1]};}
+
+var P={
+ w0:{title:'埃及數字解碼',min:10,
+  done:function(){return '密碼 '+cfg().w0.join('')+'，第一個箱子打開了';},
+  hints:function(){var z=[];cfg().w0.forEach(function(c,i){if(!c)z.push(SYM[i][2]);});return ['把每個符號代表的數值加起來。','蓮花是千位，螺旋繩是百位，拱形是十位，直線是個位。','「'+z.join('、')+'」沒有出現，那一位是 0。'];},
+  body:function(){var n=cfg().w0,st='',parts=[],zero=[];
+   SYM.forEach(function(s,i){var c=n[i],g='',k;if(c>0){for(k=0;k<c;k++)g+=ic(s[0],c>6?30:s[3]);st+='<div class="g">'+g+'</div>';parts.push(c+' '+s[1]);}else zero.push(s[2]);});
+   return '<p>探險包裡的第一個箱子需要 4 位數密碼。對照卡寫著下面四個符號各代表多少，石板上刻著要開鎖的數字。</p>'+
+   '<div class="legend"><span>'+ic('stroke',28)+'= 1</span><span>'+ic('arch',28)+'= 10</span><span>'+ic('coil',28)+'= 100</span><span>'+ic('lotus',28)+'= 1000</span></div>'+
+   '<div class="stone">'+st+'</div>'+
+   '<p>石板上有 '+parts.join('、')+'，沒有'+zero.join('、')+'。密碼是多少？</p><div class="row">'+inp('w0','a','wide','4 位數')+'</div>';},
+  check:function(v){return v.a===cfg().w0.join('');}},
+ p11:{title:'雙胞胎質數',min:10,
+  done:function(){var n=cfg().p11.ans;return '共 '+n+' 對雙胞胎質數，得到數字 '+n;},
+  explain:exp11,
+  hints:function(){var d=p11info(),hp=d.pr.filter(function(q){return q>2&&q<=d.big;});return ['1 不是質數。','先留下 2，劃掉 2 的倍數，再依序處理 '+hp.join('、')+' 的倍數。','剩下 '+d.pr.length+' 個質數，逐一檢查相鄰兩個差多少。'];},
+  body:function(){var N=cfg().p11.N,g='',n;for(n=1;n<=N;n++){g+='<button class="pc" data-act="cell" data-id="'+n+'" data-s="'+(S.grid[n]||0)+'" aria-label="'+n+'">'+n+'</button>';}
+   return '<p>石板上刻著 1 到 '+N+'。用刪去法找出所有質數：點一下會圈起來（質數），再點一下會劃掉（不是質數），第三下還原。相差剛好 2 的兩個質數叫<b>雙胞胎質數</b>，例如 3 和 5。共有幾對？</p><div class="pgrid">'+g+'</div><div class="row">'+inp('p11','a','','幾對')+'</div>';},
+  check:function(v){return v.a===''+cfg().p11.ans;}},
+ p12:{title:'質數字母密碼',min:15,
+  done:function(){var c=CARDS[cfg().p12.card];return '解出 '+cfg().p12.word+'，'+c[0]+'背面是 '+c[2];},
+  hints:function(){var c=cfg().p12,n0=c.nums[0],ix=primesTo(n0).length;return ['先看 '+n0+'：它是第幾個質數？第幾個質數，就是第幾個字母。',S.level==='high'?'這一級不提供質數表。請用刪去法把質數找到 100。':'101 以內的質數：'+PR+'。',n0+' 是第 '+ix+' 個質數，第 '+ix+' 個字母是 '+letter(ix)+'。'];},
+  submit:function(){return !S.sub.wordOk;},
+  body:function(){var c=cfg().p12,h='<p>石板刻著下面一串數字。規則：把質數由小到大排，第 1 個質數 2 對應 A，第 2 個質數 3 對應 B，第 3 個質數 5 對應 C，依此類推。</p><div class="cipher">'+c.nums.join('　')+'</div>';
+   if(S.level==='low')h+='<p class="plist">101 以內的質數：'+PR+'</p>';
+   if(!S.sub.wordOk)return h+'<p>解出這個英文單字：</p><div class="row">'+inp('p12','a','wide','英文單字','text')+'</div>';
+   h+='<p class="fb ok" style="margin:10px 0 0">單字正確！找出它對應的圖卡，翻開看背面的數字。</p><div class="cards">';
+   CARDS.forEach(function(cd,i){var up=S.sub.flip&&S.sub.flip[i];h+='<button class="fc'+(up?' up':'')+(up&&i===c.card?' hit':'')+'" data-act="flip" data-id="'+i+'" '+(up?'disabled':'')+'>'+(up?'<span class="d">'+cd[2]+'</span><span>'+cd[0]+'</span>':(cd[1]?ic(cd[1],30):'')+'<span>'+cd[0]+'</span>')+'</button>';});
+   return h+'</div>';},
+  check:function(v){return v.a.toUpperCase()===cfg().p12.word;},
+  onOk:function(){S.sub.wordOk=true;S.sub.flip=S.sub.flip||{};return false;}},
+ p13:{title:'法老的天秤',min:10,
+  done:function(){var n=cfg().p13.ans;return '共 '+n+' 種寫法，得到數字 '+n;},
+  hints:function(){var n=cfg().p13.n;return ['從最小的質數開始試。',n+' − 2 = '+(n-2)+'、'+n+' − 5 = '+(n-5)+'，都不是質數。','只要試到 '+(n/2)+'，因為更大的數只是在交換順序。'];},
+  body:function(){var n=cfg().p13.n,p=pairsSum(n)[0];return '<p>把 '+n+' 寫成兩個質數相加，有幾種不同寫法？交換順序算同一種，例如 '+p[0]+'+'+p[1]+' 與 '+p[1]+'+'+p[0]+' 只算一種。</p><div class="row">'+inp('p13','a','','幾種')+'</div>';},
+  check:function(v){return v.a===''+cfg().p13.ans;}},
+ p21:{title:'神殿石階',min:10,
+  done:function(){var c=cfg().p21;return c.a+' 與 '+c.b+'，接成密碼 '+c.a+''+c.b;},
+  explain:function(){var d=seqInfo();return '<ol class="expl"><li><b>找規律：</b>每一個數等於前兩個數相加。1 + 1 = 2，1 + 2 = 3，2 + 3 = 5。</li><li><b>第一個空格：</b>'+d.pa[0]+' + '+d.pa[1]+' = <b>'+d.a+'</b>。</li><li><b>第二個空格：</b>'+d.pb[0]+' + '+d.pb[1]+' = <b>'+d.b+'</b>，再往後 '+d.pb[1]+' + '+d.b+' = '+d.nx+'，和石階上的 '+d.nx+' 對得上。</li><li><b>接成密碼：</b>'+d.a+' 和 '+d.b+' 接起來是 '+d.a+''+d.b+'。</li></ol>';},
+  hints:function(){var d=seqInfo();return ['先看 1、1、2：2 是怎麼來的？','3 = 1 + 2，5 = 2 + 3。','第一個空格是 '+d.pa[0]+' + '+d.pa[1]+'，第二個空格是 '+d.pb[0]+' + '+d.pb[1]+'。'];},
+  body:function(){var s=cfg().p21.seq,h='';s.forEach(function(x,i){h+=(i?'、':'')+((x==='a'||x==='b')?inp('p21',x,'','?'):x);});
+   return '<p>石階上刻著一串數字，有兩格被磨掉了。找出空格，依序接成箱 A 的密碼。</p><div class="seq">'+h+'</div>';},
+  check:function(v){var c=cfg().p21;return v.a===''+c.a&&v.b===''+c.b;}},
+ p22:{title:'兔子問題',min:12,req:'LA',
+  done:function(){var c=cfg().p22;return '第 '+c.m+' 個月有 '+c.ans+' 對';},
+  explain:function(){var c=cfg().p22,k,st=[];for(k=4;k<=c.m;k++)st.push('第 '+k+' 個月 '+FIB[k-3]+' + '+FIB[k-2]+' = '+FIB[k-1]);
+   return '<ol class="expl"><li><b>先算前幾個月：</b>第 1 個月 1 對（剛出生），第 2 個月還是 1 對（長大中），第 3 個月長大的那一對生了小兔子，變成 2 對。</li><li><b>找規律：</b>每個月的總數，等於前兩個月的總數相加。'+st.join('，')+'。</li><li><b>為什麼？</b>上個月的兔子都還在，再加上「上上個月就有的兔子」各生 1 對。</li><li><b>答案：</b>第 '+c.m+' 個月共 <b>'+c.ans+'</b> 對。</li></ol>';},
+  hints:function(){return ['畫一張表，每個月分成「大兔子」與「小兔子」。','第 3 個月有 2 對，第 4 個月有 3 對。','每個月的總數，等於前兩個月的總數相加。'];},
+  body:function(){var m=cfg().p22.m,t='';
+   if(S.level==='low')t='<div style="overflow-x:auto"><table class="tbl"><tr><th>月份</th><td>1</td><td>2</td><td>3</td><td>4</td><td>5</td><td>6</td><td>7</td></tr><tr><th>總共幾對</th><td>1</td><td>1</td><td>2</td><td>？</td><td>？</td><td>？</td><td>？</td></tr></table></div>';
+   return '<p>第 1 個月有 1 對剛出生的小兔子。小兔子要滿 1 個月才長大，長大後的下個月起，每個月生 1 對小兔子，新生的又要等一個月才長大。兔子不會死亡。第 '+m+' 個月共有幾對兔子？</p>'+idea22()+t+'<div class="row">'+inp('p22','a','','幾對')+'</div>';},
+  check:function(v){return v.a===''+cfg().p22.ans;}},
+ p23:{title:'金字塔階梯',min:13,req:'LA',
+  done:function(){var c=cfg().p23;return c.k+' 級台階有 '+c.ans+' 種走法';},
+  explain:function(){var c=cfg().p23,j,st=[];for(j=4;j<=c.k;j++)st.push(j+' 級 '+WAYS[j-3]+' + '+WAYS[j-2]+' = '+WAYS[j-1]+' 種');
+   return '<ol class="expl"><li><b>先算少的：</b>1 級有 1 種，2 級有 2 種，3 級有 3 種（1+1+1、1+2、2+1）。</li><li><b>找規律：</b>走到第 n 級的最後一步，不是從第 n−1 級跨 1 級來，就是從第 n−2 級跨 2 級來。所以第 n 級的走法 = 前一級的走法 + 前兩級的走法。</li><li><b>往上算：</b>'+st.join('，')+'。</li><li><b>答案：</b>'+c.k+' 級共 <b>'+c.ans+'</b> 種。這串 '+WAYS.slice(0,c.k).join('、')+' 正是斐波那契數。</li></ol>';},
+  hints:function(){return ['先算出只有 1 級、2 級、3 級時各有幾種。','走到第 n 級的最後一步，不是從第 n−1 級來，就是從第 n−2 級來。','所以第 n 級的走法等於前兩級的走法相加。'];},
+  body:function(){return '<p>金字塔入口有 '+cfg().p23.k+' 級台階。每一步可以跨 1 級或 2 級，從地面走到最上面，一共有幾種不同的走法？</p>'+idea23()+'<div class="row">'+inp('p23','a','','幾種')+'</div>';},
+  check:function(v){return v.a===''+cfg().p23.ans;}},
+ p31:{title:'壁畫的節奏',min:10,
+  done:function(){var c=cfg().p31;return '第 '+c.pos+' 個是'+NM[c.ans]+'，數字 '+DG[c.ans];},
+  hints:function(){var n=cfg().p31.pos;return ['先找出重複出現的那一組。','一組有幾個圖形？','算 '+n+' 除以 3 的餘數。餘 1 是一組的第 1 個，餘 2 是第 2 個，剛好整除就是第 3 個。'];},
+  submit:function(){return false;},
+  body:function(){var r='',o=['eye','scarab','ankh'],i;for(i=0;i<12;i++)r+=ic(o[i%3],30);
+   return '<p>壁畫上的圖形一直重複。第 '+cfg().p31.pos+' 個圖形是什麼？</p><div class="iconrow">'+r+'<span>……</span></div><div class="legend"><span>'+ic('eye',24)+'= 1</span><span>'+ic('scarab',24)+'= 2</span><span>'+ic('ankh',24)+'= 3</span></div><div class="choices">'+
+   o.map(function(k){return '<button class="choice" data-act="pick" data-id="p31" data-v="'+k+'">'+ic(k,34)+NM[k]+'</button>';}).join('')+'</div>';},
+  checkPick:function(v){return v===cfg().p31.ans;}},
+ p32:{title:'階梯金字塔',min:12,
+  done:function(){var c=cfg().p32;return c.n+' 層共 '+c.ans+' 塊';},
+  hints:function(){return ['先用方塊真的擺 3 層，數數總數（按「再疊一層」）。','1 層是 1 塊、2 層是 4 塊、3 層是 9 塊，這些數有什麼特別？','總數等於「層數 × 層數」。'];},
+  body:function(){var N=cfg().p32.n,n=Math.min(S.sub.layers||3,N),r='',k;for(k=1;k<=n;k++)r+='<div class="brow">'+Array(2*k).join('<i></i>')+'</div>';
+   return '<p>金字塔側面是階梯形：第 1 層 1 塊方塊，第 2 層 3 塊，第 3 層 5 塊，每多一層就多 2 塊。蓋到第 '+N+' 層，總共需要幾塊方塊？</p><div class="blocks" aria-label="目前疊了'+n+'層">'+r+'</div><div class="row" style="justify-content:center"><button class="btn ghost mini" data-act="layer" data-v="-1" '+(n<=1?'disabled':'')+'>拿掉一層</button><span class="tag">目前 '+n+' 層</span><button class="btn ghost mini" data-act="layer" data-v="1" '+(n>=N?'disabled':'')+'>再疊一層</button></div><div class="row">'+inp('p32','a','','幾塊')+'</div>';},
+  check:function(v){return v.a===''+cfg().p32.ans;}},
+ p33:{title:'三色排列',min:13,
+  done:function(){var k=cfg().p33.sol[8];return '右下角是'+NM[k]+'，數字 '+DG[k];},
+  hints:function(){return cfg().p33.hints;},
+  submit:function(){return false;},
+  body:function(){var cl=clues(),cs=cells(),bad=dups(cs),h='<p>用眼睛、聖甲蟲、安卡各 3 個填滿 3×3 格板，每一橫列、每一直行都不能出現重複的圖形。金色格子是已知線索。點一下格子會換圖形。右下角是什麼？</p>',r,c,i,f,v;
+   h+='<div class="g3"><span></span><span class="lab">第 1 行</span><span class="lab">第 2 行</span><span class="lab">第 3 行</span>';
+   for(r=0;r<3;r++){h+='<span class="lab">第 '+(r+1)+' 列</span>';for(c=0;c<3;c++){i=r*3+c;f=cl[i];v=cs[i];h+='<button class="cell'+(f?' fixed':'')+(bad[i]?' dup':'')+'" data-act="cell3" data-id="'+i+'" '+(f?'disabled':'')+' aria-label="第'+(r+1)+'列第'+(c+1)+'行 '+(v?NM[v]:'空格')+'">'+(v?ic(v,36):'')+'</button>';}}
+   h+='</div><div class="legend" style="justify-content:center"><span>'+ic('eye',24)+'= 1</span><span>'+ic('scarab',24)+'= 2</span><span>'+ic('ankh',24)+'= 3</span></div><div class="row" style="justify-content:center"><button class="btn" data-act="check3">檢查排列</button></div>';return h;}},
+ p41:{title:'方尖碑的因數',min:8,
+  done:function(){var c=cfg().p41;return c.N+' 的因數共 '+c.ans+' 個，得到數字 '+c.ans;},
+  explain:function(){var N=cfg().p41.N,f=factorsOf(N),pr=[],i;for(i=0;i<f.length&&f[i]*f[i]<=N;i++){pr.push(f[i]+' × '+(N/f[i])+' = '+N);}
+   return '<ol class="expl"><li><b>什麼是因數？</b>能把 '+N+' 剛好整除的數。</li><li><b>成對找：</b>'+pr.join('，')+'。</li><li><b>全部列出來：</b>'+f.join('、')+'。</li><li><b>數出來：</b>共 <b>'+f.length+'</b> 個，就是密碼的第一位數字。</li></ol>';},
+  hints:function(){var N=cfg().p41.N;return ['因數就是能把 '+N+' 剛好整除的數。','從 1 開始一個一個試：'+N+' ÷ 1、'+N+' ÷ 2、'+N+' ÷ 3……','因數是成對出現的：1 和 '+N+'，2 和 '+(N/2)+'，依此類推。'];},
+  body:function(){var N=cfg().p41.N,g='',n;for(n=1;n<=N;n++){g+='<button class="pc" data-act="cellf" data-id="'+n+'" data-s="'+((S.fgrid&&S.fgrid[n])?1:0)+'" aria-label="'+n+'">'+n+'</button>';}
+   return '<p>方尖碑上刻著數字 <b>'+N+'</b>。能把 '+N+' 剛好整除的數，叫做 '+N+' 的因數。點一下下面的數字，把你找到的因數圈起來。'+N+' 的因數共有幾個？</p><div class="pgrid six">'+g+'</div><div class="row">'+inp('p41','a','','幾個')+'</div>';},
+  check:function(v){return v.a===''+cfg().p41.ans;}},
+ p42:{title:'神殿的繩子',min:8,
+  done:function(){var c=cfg().p42;return '每段最長 '+c.ans+' 公分，得到數字 '+c.ans;},
+  explain:function(){var c=cfg().p42,fa=factorsOf(c.a),fb=factorsOf(c.b),cm=fa.filter(function(x){return fb.indexOf(x)>-1;});
+   return '<ol class="expl"><li><b>想法：</b>每段長度要能把兩條繩子都剛好分完，所以段長要同時是 '+c.a+' 和 '+c.b+' 的因數（公因數）。</li><li><b>列出因數：</b>'+c.a+' 的因數：'+fa.join('、')+'；'+c.b+' 的因數：'+fb.join('、')+'。</li><li><b>找公因數：</b>'+cm.join('、')+'。</li><li><b>取最大的：</b><b>'+c.ans+'</b> 公分。</li></ol>';},
+  hints:function(){var c=cfg().p42;return ['先分別列出 '+c.a+' 和 '+c.b+' 的因數。','找兩邊都有的因數（公因數）。','公因數裡最大的那一個就是答案。'];},
+  body:function(){var c=cfg().p42,mx=Math.max(c.a,c.b);
+   function rope(len,cls){return '<div class="rope '+cls+'"><span class="rl">'+len+' 公分</span><span class="bar"><i style="width:'+Math.round(len/mx*100)+'%"></i></span></div>';}
+   return '<p>神殿裡有兩條繩子，分別長 '+c.a+' 公分和 '+c.b+' 公分。要把兩條繩子都剪成<b>一樣長</b>的小段，而且剛好沒有剩下。每一段最長可以是幾公分？</p>'+rope(c.a,'a')+rope(c.b,'b')+'<div class="row">'+inp('p42','a','','幾公分')+'</div>';},
+  check:function(v){return v.a===''+cfg().p42.ans;}},
+ p43:{title:'尼羅河的燈塔',min:8,
+  done:function(){var c=cfg().p43;return '最少再過 '+c.ans+' 天，得到數字 '+c.ans;},
+  explain:function(){var c=cfg().p43,l=c.ans,ma=[],mb=[],i;for(i=c.a;i<=l;i+=c.a)ma.push(i);for(i=c.b;i<=l;i+=c.b)mb.push(i);
+   return '<ol class="expl"><li><b>想法：</b>兩座燈塔同時亮的日子，要同時是 '+c.a+' 和 '+c.b+' 的倍數（公倍數）。最少要等的，就是最小的公倍數。</li><li><b>列出倍數：</b>每 '+c.a+' 天亮：'+ma.join('、')+'；每 '+c.b+' 天亮：'+mb.join('、')+'。</li><li><b>第一個一樣的：</b><b>'+l+'</b> 天。</li></ol>';},
+  hints:function(){var c=cfg().p43;return ['分別列出 '+c.a+' 的倍數和 '+c.b+' 的倍數。','找兩邊都有的倍數（公倍數）。','公倍數裡最小的那一個就是答案。'];},
+  body:function(){var c=cfg().p43;return '<p>尼羅河邊有兩座燈塔，一座每 '+c.a+' 天亮一次，另一座每 '+c.b+' 天亮一次。今天它們同時亮了，最少再過幾天，會再一次同時亮起來？</p><div class="row">'+inp('p43','a','','幾天')+'</div>';},
+  check:function(v){return v.a===''+cfg().p43.ans;}},
+ p51:{title:'莎草紙上的加倍',min:8,
+  done:function(){var c=cfg().p51;return '加倍 '+c.ans+' 次，第一次超過 '+c.lim+'，得到數字 '+c.ans;},
+  explain:function(){var c=cfg().p51,v=1,k=0,st=['加倍 0 次：1'];while(v<=c.lim){v*=2;k++;st.push('加倍 '+k+' 次：'+v);}
+   return '<ol class="expl"><li><b>一個一個加倍：</b>'+st.join('；')+'。</li><li><b>看哪一次第一次超過 '+c.lim+'：</b>加倍 '+k+' 次得到 '+v+'。</li><li><b>答案：</b><b>'+k+'</b> 次。</li></ol>';},
+  hints:function(){var c=cfg().p51;return ['1 加倍 1 次是 2，再加倍 1 次是 4。','一個一個列出來：1、2、4、8……','列到超過 '+c.lim+' 為止，數一數加倍了幾次。'];},
+  body:function(){var c=cfg().p51;return '<p>莎草紙上寫著：從 1 開始，每次都<b>加倍</b>：1、2、4、8……（1 加倍 1 次是 2）。加倍幾次之後，數字會<b>第一次超過 '+c.lim+'</b>？</p><div class="row">'+inp('p51','a','','幾次')+'</div>';},
+  check:function(v){return v.a===''+cfg().p51.ans;}},
+ p52:{title:'拆成 2 的次方',min:8,
+  done:function(){var c=cfg().p52;return c.n+' 要用 '+c.ans+' 個 2 的次方，得到數字 '+c.ans;},
+  explain:function(){var n=cfg().p52.n,bs=bitsOf(n),r=n,st=[];bs.forEach(function(p){st.push(r+' − '+p+' = '+(r-p));r-=p;});
+   return '<ol class="expl"><li><b>每次先找不超過剩下數字的最大 2 的次方：</b>'+st.join('；')+'。</li><li><b>寫成相加：</b>'+n+' = '+bs.join(' + ')+'。</li><li><b>數一數：</b>用了 <b>'+bs.length+'</b> 個數。</li></ol>';},
+  hints:function(){var n=cfg().p52.n;return ['先找出不超過 '+n+' 的最大 2 的次方。','用 '+n+' 減掉它，剩下的數再用同樣的方法拆。','拆到剩下 0 為止，數一數用了幾個。'];},
+  body:function(){var n=cfg().p52.n,ch='';
+   if(S.level!=='high')ch='<div class="fibrow">'+[1,2,4,8,16,32].map(function(x){return '<span class="fchip">'+x+'</span>';}).join('<span class="fsep">、</span>')+'</div>';
+   return '<p>把 <b>'+n+'</b> 寫成「不重複的 2 的次方」相加。可以用的數有 1、2、4、8、16、32……每個最多用一次。一共用了幾個數？</p>'+ch+'<div class="row">'+inp('p52','a','','幾個')+'</div>';},
+  check:function(v){return v.a===''+cfg().p52.ans;}},
+ p53:{title:'書記官的乘法',min:9,
+  done:function(){var c=cfg().p53;return c.x+' × '+c.y+' = '+c.ans+'，得到數字 '+c.ans;},
+  explain:function(){var c=cfg().p53,bs=bitsOf(c.y).reverse(),mx=bs[bs.length-1],dl=[],p,parts=[];
+   for(p=1;p<=mx;p*=2)dl.push(p+' 倍 = '+(c.x*p));bs.forEach(function(b){parts.push(c.x*b);});
+   return '<ol class="expl"><li><b>拆開 '+c.y+'：</b>'+c.y+' = '+bs.join(' + ')+'。</li><li><b>把 '+c.x+' 加倍：</b>'+dl.join('，')+'。</li><li><b>取出對應的倍數相加：</b>'+parts.join(' + ')+' = <b>'+c.ans+'</b>。</li></ol>';},
+  hints:function(){var c=cfg().p53;return ['先把 '+c.y+' 拆成不重複的 2 的次方相加。','把 '+c.x+' 一直加倍：'+c.x+'、'+(c.x*2)+'、'+(c.x*4)+'……','只取出和拆法對應的那幾個倍數，加起來。'];},
+  body:function(){var c=cfg().p53,t='',ps=S.level==='low'?[1,2,4]:[1,2,4,8];
+   if(S.level!=='high')t='<div style="overflow-x:auto"><table class="tbl"><tr><th>倍數</th>'+ps.map(function(p){return '<td>'+p+' 倍</td>';}).join('')+'</tr><tr><th>'+c.x+' 的幾倍</th>'+ps.map(function(p){return '<td>'+(c.x*p)+'</td>';}).join('')+'</tr></table></div>';
+   return '<p>請用古埃及的加倍法，算出 <b>'+c.x+' × '+c.y+'</b>。把 '+c.y+' 拆成 2 的次方相加，再把 '+c.x+' 加倍。</p>'+t+'<div class="row">'+inp('p53','a','','答案')+'</div>';},
+  check:function(v){return v.a===''+cfg().p53.ans;}},
+ pf:{title:'加法金字塔',min:15,
+  done:function(){return '頂端是 '+topOf();},
+  hints:function(){var f=cfg().pf;return ['先判斷每個數字是質數、斐波那契數、平方數、6 的倍數，還是 2 的次方。','每一格等於下面相鄰兩格相加，一層一層往上算。','底層由左到右是 '+f.sun+'、'+f.river+'、'+f.star+'、'+f.obelisk+'、'+f.scroll+'。'];},
+  submit:function(){return false;},
+  body:function(){var order=['scroll','star','sun','obelisk','river'],t='',sl='',i,k,rows=pyrRows();
+   order.forEach(function(k){var used=S.placed.indexOf(k)>-1;t+='<button class="tile'+(S.sel===k?' sel':'')+(used?' used':'')+'" data-act="tile" data-id="'+k+'" '+(used?'disabled':'')+'>'+ic(FR[k].ic,28)+'<span class="n">'+frn(k)+'</span>'+FR[k].name+'</button>';});
+   for(i=0;i<5;i++){k=S.placed[i];sl+='<button class="slotb'+(k?' full':'')+'" data-act="slot" data-id="'+i+'" aria-label="底層第'+(i+1)+'格">'+(k?frn(k):'?')+'</button>';}
+   function row(key,arr,pre){var h='<div class="lv-row">',j;for(j=0;j<arr.length;j++){h+=pre?'<span class="slotb full pre">'+arr[j]+'</span>':inp('pf',key+j,'','?');}return h+'</div>';}
+   return '<p>五塊碎片背面各有一個數字。把它們放進加法金字塔的底層，再一層一層往上相加，最上面一格就是寶箱密碼。</p><div class="rulecard">規則卡：底層由左到右，依序放質數、斐波那契數、平方數、6 的倍數、2 的次方（2、4、8、16、32……）。</div><p class="note">先點碎片，再點底層的格子。點已放好的格子可以拿回來。'+(LOW()?'低年級的第二層已經幫你算好。':'')+'</p><div class="tiles">'+t+'</div>'+
+   '<div class="pyr"><div class="lv-row">'+inp('pf','top','','頂端')+'</div>'+row('r4',rows[3])+row('r3',rows[2])+row('r2',rows[1],LOW())+'<div class="lv-row">'+sl+'</div></div><div class="row" style="justify-content:center"><button class="btn" data-act="checkf">檢查金字塔</button></div>';}}
+};
+var B={
+ b1:{q:function(){return S.level==='high'?'100 到 200 之間的第一對雙胞胎質數是哪兩個？':'100 以內最大的一對雙胞胎質數是哪兩個？';},n:2,check:function(v){return [v.a,v.b].sort().join()===(S.level==='high'?'101,103':'71,73');}},
+ b2:{q:function(){return S.level==='high'?'把斐波那契數列的前 12 項（1、1、2、3、5、8、13、21、34、55、89、144）全部加起來是多少？小提示：它和第 14 項（377）只差 1。':'把斐波那契數列的前 10 項（1、1、2、3、5、8、13、21、34、55）全部加起來是多少？小提示：它和第 12 項（144）只差 1。';},n:1,check:function(v){return v.a===(S.level==='high'?'376':'143');}},
+ b3:{q:function(){return '如果金字塔蓋到第 '+(S.level==='high'?30:20)+' 層，需要多少塊方塊？';},n:1,check:function(v){return v.a===(S.level==='high'?'900':'400');}},
+ b4:{q:function(){return S.level==='high'?'200 以內，同時是 9 和 12 的倍數的最大數是多少？':'100 以內，同時是 4 和 6 的倍數的最大數是多少？';},n:1,check:function(v){return v.a===(S.level==='high'?'180':'96');}},
+ b5:{q:function(){return S.level==='high'?'把 255 寫成不重複的 2 的次方相加，要用幾個數？':'把 100 寫成不重複的 2 的次方相加，要用幾個數？';},n:1,check:function(v){return v.a===(S.level==='high'?'8':'3');}}
+};
+var LOCKS={
+ L1:{frag:'sun',name:'太陽神殿的密碼鎖',parts:function(){var c=cfg();return [['p11',''+c.p11.ans],['p12',''+CARDS[c.p12.card][2]],['p13',''+c.p13.ans]];}},
+ LA:{name:'箱 A 的密碼鎖',parts:function(){var c=cfg().p21;return [['p21',''+c.a+c.b]];}},
+ LB:{req:'LA',frag:'river',name:'箱 B 的密碼鎖',parts:function(){var c=cfg();return [['p22',''+c.p22.ans],['p23',''+c.p23.ans]];}},
+ L3:{frag:'star',name:'壁畫石板的密碼鎖',parts:function(){var c=cfg();return [['p31',''+DG[c.p31.ans]],['p32',''+c.p32.ans],['p33',''+DG[c.p33.sol[8]]]];}},
+ L4:{frag:'obelisk',name:'方尖碑的密碼鎖',parts:function(){var c=cfg();return [['p41',''+c.p41.ans],['p42',''+c.p42.ans],['p43',''+c.p43.ans]];}},
+ L5:{frag:'scroll',name:'莎草紙書櫃的密碼鎖',parts:function(){var c=cfg();return [['p51',''+c.p51.ans],['p52',''+c.p52.ans],['p53',''+c.p53.ans]];}},
+ LF:{name:'最終寶箱的密碼鎖',parts:function(){return [['pf',''+topOf()]];}}
+};
+function lock(id){var L=LOCKS[id],parts=L.parts();return {name:L.name,req:L.req,frag:L.frag,parts:parts,code:parts.map(function(x){return x[1];}).join('')};}
+var GATES={
+ warm:{eyebrow:'暖身關',title:'打開第一個箱子',lede:'艾瑪博士：「先看看你們認不認得古埃及的數字。」',puz:['w0'],locks:[],next:'g1',nextLbl:'前往關卡一',note:'教學點：古埃及人沒有「0」，所以沒有出現的符號，那一位就是 0。'},
+ g1:{eyebrow:'關卡一・太陽神殿',title:'質數密碼',lede:'石門上刻著質數的記號。解開三道謎題，天秤才會放行。',puz:['p11','p12','p13'],locks:['L1'],bonus:'b1',next:'g2',nextLbl:'前往關卡二',note:'刪去法由古希臘數學家埃拉托斯特尼提出，他長期在埃及的亞歷山卓工作。'},
+ g2:{eyebrow:'關卡二・尼羅河',title:'斐波那契之門',lede:'河水依照一串數字的節奏漲落。先打開箱 A，再打開箱 B。',puz:['p21','p22','p23'],locks:['LA','LB'],bonus:'b2',next:'g3',nextLbl:'前往關卡三',note:'松果與向日葵的螺旋數目，常常正好是斐波那契數。'},
+ g3:{eyebrow:'關卡三・星辰壁畫',title:'圖形排列壁畫',lede:'壁畫上的圖形有自己的節奏。三個答案由左到右接成密碼。',puz:['p31','p32','p33'],locks:['L3'],bonus:'b3',next:'g4',nextLbl:'前往關卡四',note:'連續的奇數相加會得到平方數，用 L 形的方塊疊起來就能看見。'},
+ g4:{eyebrow:'關卡四・方尖碑',title:'因數與倍數',lede:'方尖碑上的刻度，只有懂得整除的人才看得懂。三個答案由左到右接成密碼。',puz:['p41','p42','p43'],locks:['L4'],bonus:'b4',next:'g5',nextLbl:'前往關卡五',note:'因數和倍數是分數約分、通分的基礎，在日常生活的分組、排班也常常用到。'},
+ g5:{eyebrow:'關卡五・莎草紙書房',title:'埃及加倍法',lede:'古埃及的書記官只靠加倍和加法就能做乘法。解開三道謎題，書櫃才會打開。',puz:['p51','p52','p53'],locks:['L5'],bonus:'b5',next:'final',nextLbl:'前往最終關',note:'古埃及留下的數學紙草書就記錄了這種加倍法，電腦使用的二進位也是同樣的想法。'},
+ final:{eyebrow:'最終關・金字塔內室',title:'合成金字塔鑰匙',lede:'五塊碎片放在一起，浮現一座加法金字塔。',puz:['pf'],locks:['LF'],next:'end',nextLbl:'取得第一道金字塔鑰匙'}
+};
+
+function clues(){return cfg().p33.clues;}
+function cells(){if(!S.cells){S.cells=[];var c=clues(),i;for(i=0;i<9;i++)S.cells[i]=c[i]||'';}return S.cells;}
+function dups(cs){var bad={},i,j,g=[[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8]];g.forEach(function(l){for(i=0;i<3;i++)for(j=i+1;j<3;j++){if(cs[l[i]]&&cs[l[i]]===cs[l[j]]){bad[l[i]]=1;bad[l[j]]=1;}}});return bad;}
+
+/* ---------- views ---------- */
+function vis(id){var p=P[id];return !p.req||S.opened[p.req];}
+function lockParts(L){var s='',ok=true;L.parts.forEach(function(x){if(S.solved[x[0]])s+=x[1];else{ok=false;s+=Array(x[1].length+1).join('•');}});return {s:s,ok:ok};}
+function gateDone(st){var G=GATES[st];if(st==='warm')return !!S.solved.w0;return G.locks.every(function(l){return S.opened[l];});}
+
+function puzCard(id){
+ var p=P[id];
+ if(S.solved[id])return '<section class="card solved"><span class="check" aria-hidden="true">✓</span><div><h3>'+p.title+'</h3><p>'+dyn(p.done)+(S.solved[id]==='pharaoh'?'（法老恩賜）':'')+'</p>'+(p.explain?'<details><summary>看詳解</summary>'+dyn(p.explain)+'</details>':'')+'</div></section>';
+ var h='<section class="card puz" data-puz="'+id+'"><header><h3>'+p.title+'</h3><span class="tag">建議 '+p.min+' 分鐘</span></header>'+p.body();
+ if(!p.submit||p.submit())h+='<div class="row"><button class="btn" data-act="submit" data-id="'+id+'">送出答案</button></div>';
+ h+='<div class="fb" role="status" aria-live="polite"></div>';
+ var n=S.hint[id]||0,hs=p.hints(),hl='';
+ if(n){hl='<ul class="hints">';for(var i=0;i<n;i++)hl+='<li><b>提示 '+'①②③'.charAt(i)+'</b>　'+hs[i]+'</li>';hl+='</ul>';}
+ h+='<div class="tools"><button class="btn ghost mini" data-act="hint" data-id="'+id+'" '+(n>=3||left()<=0?'disabled':'')+'>用 1 張提示券（剩 '+left()+' 張）</button>';
+ if(!S.pharaoh)h+='<button class="btn ghost mini" data-act="pharaoh" data-id="'+id+'">'+(S.confirmP===id?'確定拆開？再按一次（−3 分）':'拆開法老恩賜')+'</button>';
+ h+='</div>'+hl+'</section>';
+ return h;
+}
+function lockCard(id){
+ var L=lock(id),pt=lockParts(L),open=S.opened[id],slots='';
+ for(var i=0;i<L.code.length;i++){var ch=open?L.code.charAt(i):pt.s.charAt(i);slots+='<span class="slot'+(ch&&ch!=='•'?' on':'')+'">'+(ch||'•')+'</span>';}
+ return '<section class="card lock'+(open?' open':'')+'"><h3>'+L.name+'</h3><div class="slots" aria-label="密碼 '+(pt.ok?L.code:'尚未完整')+'">'+slots+'</div>'+
+  (open?'<p class="note">已開鎖。</p>':'<p class="note">'+(pt.ok?'數字都找到了，開鎖吧。':'解開上面的謎題，數字會自動填進來。')+'</p><button class="btn" data-act="open" data-id="'+id+'" '+(pt.ok?'':'disabled')+'>開鎖</button>')+'</section>';
+}
+function bonusCard(id){
+ var b=B[id];
+ if(S.bonus[id])return '<section class="card solved"><span class="check">✓</span><div><h3>選修加分題</h3><p>答對了，+2 分</p></div></section>';
+ var h='<section class="card bonus" data-puz="'+id+'"><header><h3>選修加分題（+2 分）</h3><span class="tag">可跳過</span></header><p>'+dyn(b.q)+'</p><div class="row">'+inp(id,'a','','答案');
+ if(b.n===2)h+=inp(id,'b','','答案');
+ return h+'<button class="btn ghost" data-act="submit-b" data-id="'+id+'">送出</button></div><div class="fb" role="status" aria-live="polite"></div></section>';
+}
+function reward(st){
+ var G=GATES[st],h='<section class="card reward">',fr=null;
+ G.locks.forEach(function(l){if(LOCKS[l].frag)fr=LOCKS[l].frag;});
+ if(fr)h+='<p class="eyebrow">取得碎片</p><div class="rbig">'+ic(FR[fr].ic,46)+'</div><h3>'+FR[fr].name+'</h3>';
+ else if(st==='warm')h+='<h3>箱子打開了</h3>';
+ else h+='<h3>寶箱打開了</h3>';
+ h+='<p class="note">'+(G.note||'')+'</p></section>';
+ if(G.bonus&&!LOW())h+=bonusCard(G.bonus);
+ h+='<div class="row" style="justify-content:center;margin-top:20px"><button class="btn" data-act="go" data-v="'+G.next+'">'+G.nextLbl+'</button></div>';
+ return h;
+}
+function gateView(st){
+ var G=GATES[st],h='<div class="gate-head"><p class="eyebrow">'+G.eyebrow+'</p><h2>'+G.title+'</h2><p class="lede">'+G.lede+'</p></div>';
+ if(st==='g2')h+=lesson();
+ if(st==='g4')h+=lesson4();
+ if(st==='g5')h+=lesson5();
+ G.puz.forEach(function(id){if(vis(id))h+=puzCard(id);});
+ G.locks.forEach(function(l){var L=LOCKS[l];if(L.req&&!S.opened[L.req])return;h+=lockCard(l);});
+ if(gateDone(st))h+=reward(st);
+ return h;
+}
+function introView(){
+ var lv='';for(var k in LEVELS)lv+='<label class="lv"><input type="radio" name="lvl" value="'+k+'" '+(S.level===k?'checked':'')+'><span>'+LEVELS[k].name+'<small>提示券 '+LEVELS[k].tickets+' 張・'+LEVELS[k].d+'</small></span></label>';
+ return '<div class="hero"><p class="sub">數學密室逃脫</p><h1>古埃及金字塔之謎</h1></div>'+
+ '<section class="card"><p class="story">各位隊員，歡迎來到吉薩沙漠的考古現場。昨晚，我們在沙丘下發現了一道被封住的石門，門上刻著：「不懂數字的人，不得進入。」建築師努比留下三道關卡，每一關都藏著一塊鑰匙碎片。三塊碎片合起來，就是金字塔的第一道鑰匙。　——艾瑪博士</p>'+
+ '<div class="rules"><p>全程共 17 道必解題，每題 <b>+5 分</b>；</p><p>選修加分題每題 <b>+2 分</b>；用一張提示券 <b>−1 分</b>；</p><p>拆開法老恩賜（全隊只有 1 次，直接看答案）<b>−3 分</b>。</p></div>'+
+ '<div class="field"><label for="team">隊名</label><input type="text" id="team" maxlength="20" placeholder="例如：金字塔探險隊" value="'+esc(S.team)+'"></div>'+
+ '<div class="field"><label>難度</label><div class="levels">'+lv+'</div></div>'+
+ '<div class="row" style="justify-content:center;margin-top:20px"><button class="btn" data-act="start">開始探險</button></div></section>';
+}
+function endView(){
+ var t=fmt(S.elapsed),b=0;for(var k in S.bonus)if(S.bonus[k])b++;
+ var rep='《古埃及金字塔之謎》'+(S.team||'探險隊')+' 完成！用時 '+t+'，分數 '+score()+'，提示券 '+hintsUsed()+' 張，法老恩賜 '+(S.pharaoh?1:0)+' 次'+(LOW()?'':'，加分題 '+b+'/5')+'。';
+ return '<div class="hero"><p class="sub">任務完成</p><h1>第一道金字塔鑰匙</h1></div><section class="card reward"><div class="rbig" style="width:110px;height:110px">'+ic('key',70)+'</div><h3>'+esc(S.team||'探險隊')+'，你們做到了</h3>'+
+ '<div class="stats"><div class="stat"><b>'+t+'</b><span>用時</span></div><div class="stat"><b>'+score()+'</b><span>分數</span></div><div class="stat"><b>'+hintsUsed()+'</b><span>提示券</span></div><div class="stat"><b>'+(LOW()?'—':b+'/5')+'</b><span>加分題</span></div></div>'+
+ '<p class="note">把下面的回報給關主：</p><textarea class="rep" id="rep" readonly>'+esc(rep)+'</textarea><div class="row" style="justify-content:center"><button class="btn" data-act="copy">複製回報</button></div><div class="fb" id="cpfb" role="status"></div></section>'+
+ '<section class="card"><h3>三關背後的數學</h3><ul class="recap"><li>質數與質因數：用刪去法找質數，並用質數做密碼與拆數。</li><li>斐波那契數列：每一項等於前兩項相加，出現在兔子與階梯問題裡。</li><li>規律與平方數：圖形會重複，連續奇數相加會得到平方數。</li></ul></section>'+
+ '<div class="row" style="justify-content:center"><button class="btn ghost" data-act="restart">'+(S.confirmR?'確定重來？再按一次':'重新開始')+'</button></div>';
+}
+function hud(){
+ var steps='',cur=STAGES.indexOf(S.stage);
+ STAGES.forEach(function(s,i){steps+='<span class="step'+(i===cur?' cur':(i<cur||S.stage==='end'?' done':''))+'">'+STEPLBL[s]+'</span>';});
+ var fr='';['sun','river','star','obelisk','scroll'].forEach(function(k){fr+='<span class="frag'+(S.frags[k]?' on':'')+'" title="'+FR[k].name+'">'+ic(FR[k].ic,22)+'</span>';});
+ return '<header class="hud"><span class="team">'+esc(S.team||'探險隊')+'</span><span class="clock" id="clock">'+fmt(S.elapsed)+'</span><span class="meters"><span>提示券 <b>'+left()+'</b></span><span>分數 <b>'+score()+'</b></span><button class="btn ghost mini" data-act="pause">'+(S.running?'暫停':'繼續')+'</button><button class="btn ghost mini" data-act="home">'+(S.confirmH?'確定回主頁？進度會清除':'回主頁')+'</button><button class="btn ghost mini" data-act="mute">'+(S.mute?'音效：關':'音效：開')+'</button></span></header><nav class="track" aria-label="進度"><div class="steps">'+steps+'</div><div class="frags">'+fr+'</div></nav>';
+}
+function render(){
+ var keep={},act=document.activeElement&&document.activeElement.id;
+ document.querySelectorAll('#app input[id]').forEach(function(i){keep[i.id]=i.value;});
+ var h;
+ if(S.stage==='intro')h=introView();
+ else if(S.stage==='end')h=endView();
+ else if(!S.running)h=hud()+'<section class="card reward" style="margin-top:24px"><h3>休息中</h3><p class="note">計時已暫停。準備好了就繼續。</p><button class="btn" data-act="pause">繼續探險</button></section>';
+ else h=hud()+gateView(S.stage);
+ $('#app').innerHTML=h;
+ for(var k in keep){var e=document.getElementById(k);if(e&&e.type!=='radio')e.value=keep[k];}
+ if(act){var a=document.getElementById(act);if(a&&a.matches('input[type=text],input[inputmode]'))a.focus();}
+ save();
+}
+function toast(btn,msg,ok){var c=btn.closest('.puz,.bonus');if(!c)return;var f=c.querySelector('.fb');f.textContent=msg;f.className='fb '+(ok?'ok':'bad');if(!ok){sfx('bad');c.classList.remove('shake');void c.offsetWidth;c.classList.add('shake');}}
+function vals(c){var v={};c.querySelectorAll('input[id]').forEach(function(i){v[i.id.split('-').pop()]=norm(i.value);});return v;}
+var AC=null;
+function ac(){if(S.mute)return null;try{if(!AC){var C=window.AudioContext||window.webkitAudioContext;if(!C)return null;AC=new C();}if(AC.state==='suspended')AC.resume();return AC;}catch(e){return null;}}
+function tone(f,t0,d,type,vol){var c=ac();if(!c)return;try{var o=c.createOscillator(),g=c.createGain(),t=c.currentTime+t0;o.type=type||'sine';o.frequency.value=f;g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(vol||0.12,t+0.02);g.gain.exponentialRampToValueAtTime(0.0001,t+d);o.connect(g);g.connect(c.destination);o.start(t);o.stop(t+d+0.05);}catch(e){}}
+function sfx(k){
+ if(k==='ok'){tone(523,0,.15,'triangle');tone(784,.12,.28,'triangle');}
+ else if(k==='bad'){tone(180,0,.22,'sawtooth',.07);}
+ else if(k==='unlock'){tone(660,0,.12,'square',.06);tone(880,.1,.12,'square',.06);tone(1320,.2,.3,'triangle',.1);}
+ else if(k==='clear'){[523,659,784,1047].forEach(function(f,i){tone(f,i*.14,.3,'triangle',.12);});tone(1319,.6,.6,'sine',.1);}
+}
+var cele=document.createElement('div');cele.id='cele';cele.hidden=true;cele.setAttribute('role','status');cele.setAttribute('aria-live','polite');document.body.appendChild(cele);
+var ct=0;
+function hideCele(){cele.hidden=true;clearTimeout(ct);}
+cele.addEventListener('click',hideCele);
+function celebrate(title,sub,kind){sfx(kind||'ok');
+ cele.innerHTML='<div class="cele-card"><svg class="stamp" width="130" height="130" viewBox="0 0 120 120" aria-hidden="true"><circle class="bg" cx="60" cy="60" r="50"/><circle class="ring" cx="60" cy="60" r="54"/><path class="ck" d="M36 62L54 80L86 42"/></svg><p class="big">'+title+'</p>'+(sub?'<p class="pts">'+sub+'</p>':'')+'<p class="tap">點一下繼續</p></div>';
+ cele.hidden=false;clearTimeout(ct);ct=setTimeout(hideCele,2200);
+}
+var SC={warm:{ic:'lotus',t:'暖身關 通過！',s:'第一個箱子打開了'},g1:{ic:'sun',t:'關卡一 通過！',s:'取得太陽碎片'},g2:{ic:'wave',t:'關卡二 通過！',s:'取得尼羅河碎片'},g3:{ic:'star',t:'關卡三 通過！',s:'取得星辰碎片'},g4:{ic:'obelisk',t:'關卡四 通過！',s:'取得方尖碑碎片'},g5:{ic:'scroll',t:'關卡五 通過！',s:'取得莎草紙碎片'},final:{ic:'key',t:'最終關 通過！',s:'第一道金字塔鑰匙到手'}};
+function stageClear(st){sfx('clear');
+ var c=SC[st],sp='',pos=[[40,34],[262,44],[70,190],[236,178],[150,24],[24,120],[278,120]];
+ pos.forEach(function(q,i){sp+='<circle class="sc-sp" cx="'+q[0]+'" cy="'+q[1]+'" r="3" style="animation-delay:'+(1.4+i*0.2)+'s"/>';});
+ cele.innerHTML='<div class="cele-card stage-card"><svg viewBox="0 0 300 220" aria-hidden="true"><defs><clipPath id="scclip"><rect x="30" y="20" width="240" height="180"/></clipPath></defs><rect class="sc-frame" x="0" y="0" width="300" height="220"/><circle class="sc-glow" cx="150" cy="110" r="95"/><g class="sc-icon"><svg x="105" y="65" width="90" height="90" viewBox="0 0 32 32"><use href="#g-'+c.ic+'"/></svg></g><g clip-path="url(#scclip)"><g class="sc-dl"><rect class="sc-door" x="30" y="20" width="120" height="180"/><path class="sc-line" d="M60 50H120M60 80H120M60 110H120M60 140H120M60 170H120"/></g><g class="sc-dr"><rect class="sc-door" x="150" y="20" width="120" height="180"/><path class="sc-line" d="M180 50H240M180 80H240M180 110H240M180 140H240M180 170H240"/></g></g>'+sp+'</svg><p class="eb">STAGE CLEAR</p><p class="big">'+c.t+'</p><p class="sub">'+c.s+'</p><p class="tap">點一下繼續</p></div>';
+ cele.hidden=false;clearTimeout(ct);ct=setTimeout(hideCele,4200);
+}
+function solve(id,how){if(S.solved[id])return;S.solved[id]=how;render();if(how==='ok'){if(id==='w0')stageClear('warm');else celebrate('答對了！','+5 分');}}
+
+/* ---------- actions ---------- */
+var ht=0;
+var ACT={
+ start:function(){var t=$('#team');S.team=t?t.value.trim():'';var r=document.querySelector('input[name=lvl]:checked');S.level=r?r.value:'mid';S.stage='warm';S.running=true;S.elapsed=0;last=Date.now();render();window.scrollTo(0,0);},
+ pause:function(){S.running=!S.running;last=Date.now();render();},
+ go:function(id,v){S.stage=v;S.confirmP=null;render();window.scrollTo(0,0);},
+ submit:function(id,v,b){var p=P[id],c=b.closest('.puz'),vv=vals(c);
+  if(!p.check(vv)){toast(b,'還不對，再想想。',false);return;}
+  if(p.onOk&&p.onOk()===false){render();celebrate('單字正確！','翻開對應的圖卡');return;}
+  solve(id,'ok');},
+ 'submit-b':function(id,v,b){var c=b.closest('.bonus'),vv=vals(c);if(B[id].check(vv)){S.bonus[id]=true;render();celebrate('加分題答對！','+2 分');}else toast(b,'還不對，也可以先跳過。',false);},
+ hint:function(id){if((S.hint[id]||0)<3&&left()>0){S.hint[id]=(S.hint[id]||0)+1;render();}},
+ pharaoh:function(id){if(S.confirmP!==id){S.confirmP=id;render();return;}
+  S.pharaoh=id;S.confirmP=null;
+  if(id==='p12'){S.sub.wordOk=true;S.sub.flip=S.sub.flip||{};S.sub.flip[cfg().p12.card]=true;}
+  if(id==='p33'){S.cells=cfg().p33.sol.slice();}
+  if(id==='pf'){S.placed=['sun','river','star','obelisk','scroll'];}
+  S.solved[id]='pharaoh';
+  render();},
+ cell:function(id){var n=+id;S.grid[n]=((S.grid[n]||0)+1)%3;var e=document.querySelector('.pc[data-id="'+n+'"]');if(e)e.setAttribute('data-s',S.grid[n]);save();},
+ flip:function(id,v,b){var i=+id;S.sub.flip=S.sub.flip||{};S.sub.flip[i]=true;if(i===cfg().p12.card)S.solved.p12='ok';render();},
+ pick:function(id,v,b){if(P[id].checkPick(v))solve(id,'ok');else toast(b,'不是這個，再數一數。',false);},
+ layer:function(id,v){S.sub.layers=Math.max(1,Math.min(cfg().p32.n,(S.sub.layers||3)+(+v)));render();},
+ cell3:function(id){var cs=cells(),i=+id,o=['','eye','scarab','ankh'];cs[i]=o[(o.indexOf(cs[i])+1)%4];render();},
+ check3:function(id,v,b){var cs=cells();if(cs.some(function(x){return !x;})){toast(b,'還有空格沒填。',false);return;}
+  if(Object.keys(dups(cs)).length){toast(b,'有重複的圖形，紅色格子要再檢查。',false);return;}
+  if(cs.join()!==cfg().p33.sol.join()){toast(b,'排列和已知線索對不上，再檢查金色格子。',false);return;}
+  S.solved.p33='ok';render();},
+ tile:function(id){S.sel=(S.sel===id?null:id);render();},
+ slot:function(id){var i=+id;if(S.placed[i]){S.placed[i]=null;}else if(S.sel){S.placed[i]=S.sel;S.sel=null;}render();},
+ checkf:function(id,v,b){var c=b.closest('.puz'),f=cfg().pf,exp=[f.sun,f.river,f.star,f.obelisk,f.scroll];
+  if(S.placed.some(function(x){return !x;})){toast(b,'底層五格都要放碎片。',false);return;}
+  if(S.placed.map(function(k){return frn(k);}).join()!==exp.join()){toast(b,'底層順序不對，再讀一次規則卡。',false);return;}
+  var vv=vals(c),bad=false,rows=pyrRows();
+  function chk(key,val){var e=document.getElementById('pf-'+key);if(!e)return;var ok=vv[key]===''+val;e.classList.toggle('bad',!ok);if(!ok)bad=true;}
+  if(!LOW())rows[1].forEach(function(x,i){chk('r2'+i,x);});
+  rows[2].forEach(function(x,i){chk('r3'+i,x);});
+  rows[3].forEach(function(x,i){chk('r4'+i,x);});
+  chk('top',rows[4][0]);
+  if(bad){toast(b,'底層沒問題，往上相加時有地方不對（紅框）。',false);return;}
+  solve('pf','ok');},
+ cellf:function(id){var n=+id;S.fgrid=S.fgrid||{};S.fgrid[n]=S.fgrid[n]?0:1;var e=document.querySelector('.pc[data-act="cellf"][data-id="'+n+'"]');if(e)e.setAttribute('data-s',S.fgrid[n]);save();},
+ mute:function(){S.mute=!S.mute;render();},
+ open:function(id){var L=LOCKS[id];S.opened[id]=true;if(L.frag)S.frags[L.frag]=true;render();if(gateDone(S.stage))stageClear(S.stage);else celebrate('開鎖成功！',L.frag?'取得'+FR[L.frag].name:'','unlock');},
+ copy:function(){var t=$('#rep'),f=$('#cpfb');var done=function(m){f.textContent=m;f.className='fb ok';};
+  try{navigator.clipboard.writeText(t.value).then(function(){done('已複製。');},function(){t.select();done('請長按文字複製。');});}catch(e){t.select();done('請長按文字複製。');}},
+ home:function(){if(!S.confirmH){S.confirmH=true;render();clearTimeout(ht);ht=setTimeout(function(){if(S.confirmH){S.confirmH=false;render();}},4000);return;}
+  clearTimeout(ht);var t=S.team,l=S.level,m=S.mute;S=fresh();S.team=t;S.level=l;S.mute=m;hideCele();render();window.scrollTo(0,0);},
+ restart:function(){if(!S.confirmR){S.confirmR=true;render();return;}var m=S.mute;S=fresh();S.mute=m;render();window.scrollTo(0,0);}
+};
+document.addEventListener('click',function(e){var b=e.target.closest('[data-act]');if(!b)return;var f=ACT[b.dataset.act];if(f)f(b.dataset.id,b.dataset.v,b);});
+document.addEventListener('keydown',function(e){if(e.key!=='Enter'||!e.target.matches('input'))return;var c=e.target.closest('[data-puz]');if(!c)return;var s=c.querySelector('[data-act="submit"],[data-act="submit-b"],[data-act="checkf"]');if(s)s.click();});
+
+/* ---------- timer ---------- */
+var last=Date.now(),tick=0;
+setInterval(function(){var n=Date.now();if(S.running&&S.stage!=='intro'&&S.stage!=='end'){S.elapsed+=n-last;var c=document.getElementById('clock');if(c)c.textContent=fmt(S.elapsed);if(++tick%5===0)save();}last=n;},1000);
+document.addEventListener('visibilitychange',function(){last=Date.now();});
+
+render();
+
+function showOpening(){
+ var st='',i,x,y,seed=7,rnd=function(){seed=(seed*9301+49297)%233280;return seed/233280;},g=['eye','scarab','ankh','sun','wave','star','key'],gl='';
+ for(i=0;i<46;i++){x=Math.round(rnd()*400);y=Math.round(rnd()*430);st+='<circle class="op-star" cx="'+x+'" cy="'+y+'" r="'+(rnd()<.2?2:1.2)+'" style="animation-delay:'+(rnd()*2.4).toFixed(2)+'s"/>';}
+ g.forEach(function(n,k){gl+='<span style="display:inline-flex;animation-delay:'+(2.6+k*0.14).toFixed(2)+'s" class="opg">'+ic(n,30)+'</span>';});
+ var el=document.createElement('div');el.id='open';el.setAttribute('role','dialog');el.setAttribute('aria-label','開場動畫');
+ el.innerHTML='<svg class="scene" viewBox="0 0 400 800" preserveAspectRatio="xMidYMax slice" aria-hidden="true">'+st+
+  '<circle class="op-moon" cx="332" cy="560" r="20"/>'+
+  '<polygon class="op-pyr op-p2" points="-60,790 70,640 200,790"/><polygon class="op-pyr op-p3" points="230,790 340,625 450,790"/>'+
+  '<polygon class="op-pyr op-p1" points="40,780 200,500 360,780"/><path class="op-edge" d="M200 500L360 780M200 500L40 780"/>'+
+  '<path class="op-dune" d="M0 735Q100 700 200 732T400 718V800H0Z"/></svg>'+
+  '<button class="op-skip" type="button" data-op="skip">略過</button>'+
+  '<div class="op-text"><div class="op-glyphs">'+gl.replace(/class="opg"/g,'class="opg"')+'</div><p class="op-eb">數學密室逃脫</p><h1 class="op-title">古埃及<br>金字塔之謎</h1><p class="op-quote">「不懂數字的人，不得進入。」<small>——石門上的刻字</small></p><button class="btn op-go" type="button" data-op="go">進入神殿</button></div>';
+ el.querySelectorAll('.opg .ic').forEach(function(n){n.style.animationDelay=n.parentNode.style.animationDelay;});
+ document.body.appendChild(el);
+ var done=false;function close(){if(done)return;done=true;el.classList.add('out');setTimeout(function(){if(el.parentNode)el.parentNode.removeChild(el);},700);}
+ el.addEventListener('click',function(e){var t=e.target.closest('[data-op]');if(t)close();});
+ var go=el.querySelector('.op-go');setTimeout(function(){try{go.focus({preventScroll:true});}catch(e){}},6900);
+}
+if(S.stage==='intro')showOpening();
+})();
+</script>
+
+</body>
+</html>
